@@ -4,27 +4,21 @@ import {
   createContext,
   useCallback,
   useContext,
-  useMemo,
   useState,
   type ReactNode,
 } from "react";
 
 import { CreateProjectModal } from "./components/create-project-modal";
-import type {
-  CreateProjectFormValues,
-  SessionProject,
-} from "./types";
+import type { WorkspaceMemberOption } from "./types";
 
 interface ProjectWorkspaceContextValue {
-  projects: SessionProject[];
   openCreateProjectModal: () => void;
 }
 
 const ProjectWorkspaceContext =
   createContext<ProjectWorkspaceContextValue | null>(null);
 
-export function ProjectWorkspaceProvider({ children }: { children: ReactNode }) {
-  const [projects, setProjects] = useState<SessionProject[]>([]);
+export function ProjectWorkspaceProvider({ children, currentUserId, workspaceMembers }: { children: ReactNode; currentUserId: string; workspaceMembers: WorkspaceMemberOption[] }) {
   const [isCreateProjectModalOpen, setIsCreateProjectModalOpen] =
     useState(false);
 
@@ -36,25 +30,14 @@ export function ProjectWorkspaceProvider({ children }: { children: ReactNode }) 
     setIsCreateProjectModalOpen(false);
   }, []);
 
-  const createProject = useCallback((values: CreateProjectFormValues) => {
-    setProjects((currentProjects) => [
-      { id: crypto.randomUUID(), status: "active", ...values },
-      ...currentProjects,
-    ]);
-  }, []);
-
-  const contextValue = useMemo(
-    () => ({ projects, openCreateProjectModal }),
-    [openCreateProjectModal, projects],
-  );
-
   return (
-    <ProjectWorkspaceContext.Provider value={contextValue}>
+    <ProjectWorkspaceContext.Provider value={{ openCreateProjectModal }}>
       {children}
       {isCreateProjectModalOpen ? (
         <CreateProjectModal
           onClose={closeCreateProjectModal}
-          onCreate={createProject}
+          currentUserId={currentUserId}
+          workspaceMembers={workspaceMembers}
         />
       ) : null}
     </ProjectWorkspaceContext.Provider>

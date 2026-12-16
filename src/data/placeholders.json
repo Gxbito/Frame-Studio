@@ -1,0 +1,56 @@
+{
+  "dashboard": {
+    "period": "Aug 2026",
+    "overview": {
+      "activeProjects": 0,
+      "readyForReview": 0,
+      "changesRequested": 0,
+      "approvedThisWeek": 0
+    }
+  },
+  "projects": [
+    { "id": "meridian-ss26", "name": "Meridian SS26", "description": "Spring campaign", "category": "campaign", "dueDate": "Aug 18", "status": "active", "assetsCount": 19, "assetsInReviewCount": 4, "membersCount": 5 },
+    { "id": "aurelia-launch", "name": "Aurelia Launch", "description": "Brand refresh", "category": "branding", "dueDate": "Aug 22", "status": "active", "assetsCount": 8, "assetsInReviewCount": 2, "membersCount": 4 },
+    { "id": "northline-web", "name": "Northline Web", "description": "E-commerce redesign", "category": "web", "dueDate": "Sep 04", "status": "active", "assetsCount": 8, "assetsInReviewCount": 2, "membersCount": 4 },
+    { "id": "orbit-social", "name": "Orbit Social", "description": "Social campaign", "category": "social_media", "dueDate": "Sep 12", "status": "active", "assetsCount": 8, "assetsInReviewCount": 2, "membersCount": 4 },
+    { "id": "meridian-ss25", "name": "Meridian SS25", "description": "Summer campaign", "category": "campaign", "dueDate": "Jul 30", "status": "completed", "assetsCount": 8, "assetsInReviewCount": 0, "membersCount": 4 },
+    { "id": "aurelia-packaging", "name": "Aurelia Packaging", "description": "Product packaging", "category": "packaging", "dueDate": "Jul 14", "status": "completed", "assetsCount": 8, "assetsInReviewCount": 0, "membersCount": 4 },
+    { "id": "northline-brand", "name": "Northline Identity", "description": "Visual identity", "category": "branding", "dueDate": "Jun 28", "status": "completed", "assetsCount": 8, "assetsInReviewCount": 0, "membersCount": 4 },
+    { "id": "meridian-ss24", "name": "Meridian SS24", "description": "Summer campaign", "category": "campaign", "dueDate": "May 18", "status": "archived", "assetsCount": 8, "assetsInReviewCount": 0, "membersCount": 4 },
+    { "id": "orbit-website", "name": "Orbit Website", "description": "Landing page", "category": "web", "dueDate": "May 02", "status": "archived", "assetsCount": 8, "assetsInReviewCount": 0, "membersCount": 4 },
+    { "id": "aurelia-photo", "name": "Aurelia Product", "description": "Product photography", "category": "photography", "dueDate": "Apr 21", "status": "archived", "assetsCount": 8, "assetsInReviewCount": 0, "membersCount": 4 },
+    { "id": "northline-social", "name": "Northline Social", "description": "Social media assets", "category": "social_media", "dueDate": "Apr 08", "status": "archived", "assetsCount": 8, "assetsInReviewCount": 0, "membersCount": 4 },
+    { "id": "meridian-ss23", "name": "Meridian SS23", "description": "Summer campaign", "category": "campaign", "dueDate": "Mar 19", "status": "archived", "assetsCount": 8, "assetsInReviewCount": 0, "membersCount": 4 },
+    { "id": "orbit-brand", "name": "Orbit Brand System", "description": "Brand guidelines", "category": "branding", "dueDate": "Mar 02", "status": "archived", "assetsCount": 8, "assetsInReviewCount": 0, "membersCount": 4 },
+    { "id": "aurelia-web", "name": "Aurelia Web", "description": "Editorial storefront", "category": "web", "dueDate": "Feb 14", "status": "archived", "assetsCount": 8, "assetsInReviewCount": 0, "membersCount": 4 },
+    { "id": "northline-photo", "name": "Northline Studio", "description": "Studio photography", "category": "photography", "dueDate": "Jan 26", "status": "archived", "assetsCount": 8, "assetsInReviewCount": 0, "membersCount": 4 }
+  ],
+  "projectDetails": {
+    "meridian-ss26": {
+      "subtitle": "Seasonal Footwear Campaign",
+      "members": ["FT", "FT", "FT", "FT", "FT"],
+      "summary": { "in_review": 4, "changes_requested": 3, "approved": 8, "ready_for_review": 2, "draft": 2 },
+      "assets": [
+        { "id": "asset-01", "name": "Campaign Hero", "category": "Packaging · Print", "status": "in_review", "version": 3, "openAnnotationsCount": 2, "updatedAt": "2h ago" },
+        { "id": "asset-02", "name": "Campaign Hero", "category": "Social · 9:16", "status": "in_review", "version": 3, "openAnnotationsCount": 2, "updatedAt": "2h ago" },
+        { "id": "asset-03", "name": "Campaign Hero", "category": "Web · Hero", "status": "in_review", "version": 3, "openAnnotationsCount": 2, "updatedAt": "2h ago" },
+        { "id": "asset-04", "name": "Campaign Hero", "category": "Product Photography", "status": "in_review", "version": 3, "openAnnotationsCount": 2, "updatedAt": "2h ago" },
+        { "id": "asset-05", "name": "Campaign Poster", "category": "Product Photography", "status": "approved", "version": 3, "openAnnotationsCount": 0, "updatedAt": "2h ago" },
+        { "id": "asset-06", "name": "Packaging Detail", "category": "Product Photography", "status": "approved", "version": 3, "openAnnotationsCount": 0, "updatedAt": "2h ago" },
+        { "id": "asset-07", "name": "Campaign Scene", "category": "Campaign · Digital", "status": "approved", "version": 3, "openAnnotationsCount": 0, "updatedAt": "2h ago" },
+        { "id": "asset-08", "name": "Campaign Character", "category": "Campaign · Digital", "status": "approved", "version": 3, "openAnnotationsCount": 0, "updatedAt": "2h ago" },
+        { "id": "asset-09", "name": "Product Collection", "category": "Product Photography", "status": "changes_requested", "version": 3, "openAnnotationsCount": 2, "updatedAt": "2h ago" },
+        { "id": "asset-10", "name": "Brand Illustration", "category": "Product Photography", "status": "changes_requested", "version": 3, "openAnnotationsCount": 2, "updatedAt": "2h ago" },
+        { "id": "asset-11", "name": "Web Campaign", "category": "Web · Hero", "status": "changes_requested", "version": 3, "openAnnotationsCount": 2, "updatedAt": "2h ago" },
+        { "id": "asset-12", "name": "Brand Assets", "category": "Web · Hero", "status": "approved", "version": 3, "openAnnotationsCount": 0, "updatedAt": "2h ago" },
+        { "id": "asset-13", "name": "Product Detail", "category": "Web · Hero", "status": "approved", "version": 3, "openAnnotationsCount": 0, "updatedAt": "2h ago" },
+        { "id": "asset-14", "name": "Campaign Hero Alt", "category": "Web · Hero", "status": "approved", "version": 3, "openAnnotationsCount": 0, "updatedAt": "2h ago" },
+        { "id": "asset-15", "name": "Social Story", "category": "Social · 9:16", "status": "approved", "version": 3, "openAnnotationsCount": 0, "updatedAt": "2h ago" },
+        { "id": "asset-16", "name": "Landing Page", "category": "Web · Hero", "status": "ready_for_review", "version": 3, "openAnnotationsCount": 0, "updatedAt": "2h ago" },
+        { "id": "asset-17", "name": "Product Grid", "category": "Web · Hero", "status": "ready_for_review", "version": 3, "openAnnotationsCount": 0, "updatedAt": "2h ago" },
+        { "id": "asset-18", "name": "Email Banner", "category": "Campaign · Digital", "status": "draft", "version": 3, "openAnnotationsCount": 0, "updatedAt": "2h ago" },
+        { "id": "asset-19", "name": "Store Display", "category": "Packaging · Print", "status": "draft", "version": 3, "openAnnotationsCount": 0, "updatedAt": "2h ago" }
+      ]
+    }
+  }
+}

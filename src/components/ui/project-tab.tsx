@@ -22,7 +22,7 @@ export function ProjectTab({
       className={cn(
         "inline-flex h-9 w-full min-w-0 items-center gap-[5px] rounded-xs border border-transparent px-2.5",
         "text-left text-[13px] leading-[13px] font-medium text-text-tertiary",
-        "transition-[height,gap,background-color,color] duration-[var(--duration-normal)] ease-[var(--ease-standard)]",
+        "transition-[height,gap,background-color,color,transform] duration-[var(--duration-normal)] ease-[var(--ease-standard)] active:translate-y-px",
         "hover:bg-surface-1-hover hover:text-text-secondary",
         "data-[selected=true]:h-[33px] data-[selected=true]:gap-2 data-[selected=true]:bg-transparent data-[selected=true]:text-text-primary",
         "data-[selected=true]:hover:bg-transparent data-[selected=true]:hover:text-text-primary",

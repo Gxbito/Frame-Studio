@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, ChevronDown } from "lucide-react";
+import { createPortal } from "react-dom";
 import {
   useEffect,
   useId,
@@ -13,6 +14,8 @@ import { cn } from "@/lib/utils";
 
 type SelectControlSize = "sm" | "default" | "lg";
 
+type ListboxPosition = { top: number; left: number; width: number; maxHeight: number };
+
 export type SelectOption = {
   disabled?: boolean;
   label: string;
@@ -20,6 +23,7 @@ export type SelectOption = {
 };
 
 export interface SelectProps {
+  "aria-label"?: string;
   className?: string;
   containerClassName?: string;
   defaultValue?: string;
@@ -75,6 +79,7 @@ function findNextEnabledOption(
 }
 
 export function Select({
+  "aria-label": ariaLabel,
   className,
   containerClassName,
   defaultValue,
@@ -106,14 +111,17 @@ export function Select({
   const [activeIndex, setActiveIndex] = useState(
     selectedIndex >= 0 ? selectedIndex : findFirstEnabledOption(options),
   );
+  const [listboxPosition, setListboxPosition] = useState<ListboxPosition | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const listboxRef = useRef<HTMLDivElement>(null);
   const selectedOption = options[selectedIndex];
   const invalid = Boolean(error) || (required && !selectedValue);
 
   useEffect(() => {
     function handlePointerDown(event: PointerEvent) {
-      if (!containerRef.current?.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (!containerRef.current?.contains(target) && !listboxRef.current?.contains(target)) {
         setIsOpen(false);
       }
     }
@@ -124,6 +132,42 @@ export function Select({
       document.removeEventListener("pointerdown", handlePointerDown);
     };
   }, []);
+
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+
+    function updateListboxPosition() {
+      const trigger = triggerRef.current;
+      if (!trigger) return;
+      const rect = trigger.getBoundingClientRect();
+      const spacing = 4;
+      const desiredHeight = Math.min(240, Math.max(40, options.length * 32 + 8));
+      const spaceBelow = window.innerHeight - rect.bottom - spacing;
+      const spaceAbove = rect.top - spacing;
+      const opensAbove = spaceBelow < desiredHeight && spaceAbove > spaceBelow;
+      const availableHeight = opensAbove ? spaceAbove : spaceBelow;
+      const maxHeight = Math.max(40, Math.min(desiredHeight, availableHeight));
+      const width = Math.min(rect.width, window.innerWidth - 16);
+      const left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
+
+      setListboxPosition({
+        top: opensAbove ? rect.top - maxHeight - spacing : rect.bottom + spacing,
+        left,
+        width,
+        maxHeight,
+      });
+    }
+
+    updateListboxPosition();
+    window.addEventListener("resize", updateListboxPosition);
+    window.addEventListener("scroll", updateListboxPosition, true);
+    return () => {
+      window.removeEventListener("resize", updateListboxPosition);
+      window.removeEventListener("scroll", updateListboxPosition, true);
+    };
+  }, [isOpen, options.length]);
 
   function openListbox() {
     if (disabled) {
@@ -236,7 +280,7 @@ export function Select({
         </span>
       ) : null}
 
-      {name ? <input type="hidden" name={name} value={selectedValue} /> : null}
+      {name ? <input type="hidden" name={name} value={selectedValue} disabled={disabled} /> : null}
 
       <button
         ref={triggerRef}
@@ -247,6 +291,7 @@ export function Select({
         aria-describedby={messageId}
         aria-expanded={isOpen}
         aria-haspopup="listbox"
+        aria-label={label ? undefined : ariaLabel}
         aria-invalid={invalid || undefined}
         aria-labelledby={labelId}
         aria-required={required || undefined}
@@ -279,12 +324,21 @@ export function Select({
         />
       </button>
 
-      {isOpen ? (
+      {isOpen && typeof document !== "undefined" ? createPortal(
         <div
+          ref={listboxRef}
           id={listboxId}
           role="listbox"
+          aria-label={label ? undefined : ariaLabel}
           aria-labelledby={labelId}
-          className="absolute z-50 mt-1 max-h-60 w-full overflow-y-auto rounded-sm border border-border-default bg-surface-2 p-1"
+          style={listboxPosition ? {
+            position: "fixed",
+            top: listboxPosition.top,
+            left: listboxPosition.left,
+            width: listboxPosition.width,
+            maxHeight: listboxPosition.maxHeight,
+          } : { position: "fixed", visibility: "hidden" }}
+          className="z-[100] overflow-y-auto overscroll-contain rounded-sm bg-surface-2 p-1 shadow-[var(--shadow-popover)] motion-safe:animate-[popover-enter_var(--duration-fast)_var(--ease-enter)_both]"
         >
           {options.length > 0 ? (
             options.map((option, index) => {
@@ -318,7 +372,8 @@ export function Select({
               No options available.
             </p>
           )}
-        </div>
+        </div>,
+        document.body,
       ) : null}
 
       {message ? (

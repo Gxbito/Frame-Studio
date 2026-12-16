@@ -1,24 +1,30 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
 
-import { useProjectWorkspace } from "@/features/projects/project-workspace-provider";
-
-import { Navbar } from "./navbar";
+import { AppNavbar } from "./navbar";
 
 export interface AppShellProps {
   children: ReactNode;
+  userName: string;
+  userRole: string;
 }
 
-export function AppShell({ children }: AppShellProps) {
-  const { projects } = useProjectWorkspace();
-
+export function AppShell({ children, userName, userRole }: AppShellProps) {
+  const pathname = usePathname();
+  const isDashboard = pathname === "/";
+  const isProjectsPage = pathname === "/projects";
+  const isProjectOverview = pathname.startsWith("/projects/");
+  const isReviewsPage = pathname === "/reviews";
+  const isFullBleedPage = isDashboard || isProjectsPage || isProjectOverview || isReviewsPage;
   return (
-    <div className="flex h-dvh min-w-0 bg-background-base">
-      <Navbar projects={projects} />
+    <div className="flex min-h-dvh min-w-0 flex-col bg-background-base md:h-dvh md:flex-row md:overflow-hidden">
+      <AppNavbar userName={userName} userRole={userRole} />
 
-      <main className="flex h-dvh min-w-0 flex-1 justify-center overflow-y-auto py-10">
-        <div className="min-h-full w-full max-w-[1100px]">{children}</div>
+      <main className={cn("min-h-0 min-w-0 flex-1", isFullBleedPage ? "flex flex-col overflow-hidden" : "overflow-y-auto px-4 py-5 sm:px-6 md:px-6 md:py-8 xl:px-8")}>
+        {isFullBleedPage ? children : <div className="mx-auto min-h-full w-full max-w-[1100px]">{children}</div>}
       </main>
     </div>
   );

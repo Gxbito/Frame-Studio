@@ -1,4 +1,5 @@
 export { Button, type ButtonProps } from "./button";
+export { DropdownMenuContent, type DropdownMenuContentProps } from "./dropdown-menu-content";
 export { Input, type InputProps } from "./input";
 export {
   NavigationTab,

@@ -12,22 +12,17 @@ import {
 } from "react";
 
 import { Button, Textarea } from "@/components/ui";
+import { validateAssetFile } from "@/features/assets/lib/file-validation";
+import { getNextVersionNumber } from "@/features/assets/lib/versioning";
 import { cn } from "@/lib/utils";
 
-const acceptedMimeTypes = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/avif",
-]);
-
-const maxFileSize = 25 * 1024 * 1024;
-
 export interface UploadNewVersionModalProps {
-  assetName?: string;
+  assetId: string;
+  assetName: string;
   className?: string;
-  currentVersion?: number;
+  currentVersion: number;
   onClose?: () => void;
+  onUploaded?: () => void;
 }
 
 function formatFileSize(bytes: number) {
@@ -39,10 +34,12 @@ function formatFileSize(bytes: number) {
 }
 
 export function UploadNewVersionModal({
-  assetName = "Campaign Hero",
+  assetId,
+  assetName,
   className,
-  currentVersion = 2,
+  currentVersion,
   onClose,
+  onUploaded,
 }: UploadNewVersionModalProps) {
   const [isOpen, setIsOpen] = useState(true);
   const [file, setFile] = useState<File | null>(null);
@@ -50,10 +47,14 @@ export function UploadNewVersionModal({
   const [isDragActive, setIsDragActive] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [imageDimensions, setImageDimensions] = useState<string | null>(null);
+  const [versionNote, setVersionNote] = useState("");
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const dialogRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const previewUrlRef = useRef<string | null>(null);
-  const nextVersion = currentVersion + 1;
+  const nextVersion = getNextVersionNumber(currentVersion);
 
   useEffect(() => {
     return () => {
@@ -88,27 +89,72 @@ export function UploadNewVersionModal({
   }
 
   function closeModal() {
+    if (isUploading) return;
     clearFile();
     setIsOpen(false);
     onClose?.();
   }
 
+  function uploadVersion() {
+    if (!file || isUploading) return;
+    setUploadError(null);
+    setIsUploading(true);
+    setUploadProgress(0);
+    const body = new FormData();
+    body.set("file", file);
+    body.set("versionNote", versionNote);
+
+    const request = new XMLHttpRequest();
+    request.open("POST", `/api/assets/${assetId}/versions`);
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable) setUploadProgress(Math.round((event.loaded / event.total) * 100));
+    };
+    request.onload = () => {
+      setIsUploading(false);
+      if (request.status >= 200 && request.status < 300) {
+        onUploaded?.();
+        clearFile();
+        setIsOpen(false);
+        onClose?.();
+        return;
+      }
+      try {
+        const response = JSON.parse(request.responseText) as { error?: string };
+        setUploadError(response.error ?? "No se pudo subir la nueva versión. Intentá nuevamente.");
+      } catch {
+        setUploadError("No se pudo subir la nueva versión. Intentá nuevamente.");
+      }
+    };
+    request.onerror = () => {
+      setIsUploading(false);
+      setUploadError("Se perdió la conexión durante la subida. Revisá tu conexión e intentá nuevamente.");
+    };
+    request.send(body);
+  }
+
   function selectFile(nextFile: File | undefined) {
+    if (isUploading) return;
     setIsDragActive(false);
 
     if (!nextFile) {
       return;
     }
 
-    if (!acceptedMimeTypes.has(nextFile.type)) {
+    const validationIssue = validateAssetFile(nextFile);
+    if (validationIssue === "unsupported_type") {
       clearFile();
       setFileError("Choose a JPEG, PNG, WebP, or AVIF image.");
       return;
     }
 
-    if (nextFile.size > maxFileSize) {
+    if (validationIssue === "too_large") {
       clearFile();
-      setFileError("Choose an image smaller than 25 MB.");
+      setFileError("Choose an image up to 25 MB.");
+      return;
+    }
+    if (validationIssue) {
+      clearFile();
+      setFileError("Choose a non-empty image file.");
       return;
     }
 
@@ -177,7 +223,7 @@ export function UploadNewVersionModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-background-canvas/80 p-6">
+    <div className="fixed inset-0 z-50 grid place-items-center bg-background-canvas/80 p-4 sm:p-6">
       <div
         ref={dialogRef}
         role="dialog"
@@ -185,12 +231,12 @@ export function UploadNewVersionModal({
         aria-labelledby="upload-new-version-title"
         aria-describedby="upload-new-version-description"
         className={cn(
-          "w-full max-w-[674px] overflow-hidden rounded-md border border-border-default bg-surface-1",
+          "flex max-h-[calc(100dvh-2rem)] w-full max-w-[674px] flex-col overflow-hidden rounded-md bg-surface-1 shadow-[var(--shadow-dialog)]",
           className,
         )}
         onKeyDown={handleDialogKeyDown}
       >
-        <header className="flex items-start justify-between gap-6 px-6 py-6">
+        <header className="flex shrink-0 items-start justify-between gap-6 px-6 py-6">
           <h2 id="upload-new-version-title" className="type-heading-3 text-text-primary">
             Upload New Version
           </h2>
@@ -198,6 +244,7 @@ export function UploadNewVersionModal({
           <button
             type="button"
             aria-label="Close upload new version dialog"
+            disabled={isUploading}
             className="-mr-1 -mt-1 flex size-8 shrink-0 items-center justify-center rounded-xs text-text-secondary transition-colors duration-[var(--duration-normal)] ease-[var(--ease-standard)] hover:bg-surface-1-hover hover:text-text-primary"
             onClick={closeModal}
           >
@@ -205,9 +252,9 @@ export function UploadNewVersionModal({
           </button>
         </header>
 
-        <div className="border-y border-border-subtle px-6 py-6">
-          <div className="flex items-center gap-3 border border-border-default bg-background-canvas px-4 py-4">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-xs border border-border-default text-text-secondary">
+        <div className="shrink-0 border-y border-border-subtle px-6 py-6">
+          <div className="flex items-center gap-3 bg-background-canvas px-4 py-4">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-xs bg-surface-2 text-text-secondary">
               <FileText aria-hidden="true" className="size-5" />
             </span>
             <div className="min-w-0">
@@ -230,9 +277,9 @@ export function UploadNewVersionModal({
           </p>
         </div>
 
-        <div className="space-y-5 px-6 py-6">
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-6">
           {file && previewUrl ? (
-            <div className="overflow-hidden rounded-sm border border-border-default bg-background-canvas">
+            <div className="overflow-hidden rounded-sm bg-background-canvas">
               <div className="relative flex h-[170px] items-center justify-center border-b border-border-subtle px-6 py-4">
                 <NextImage
                   src={previewUrl}
@@ -245,7 +292,8 @@ export function UploadNewVersionModal({
                 <button
                   type="button"
                   aria-label="Remove selected version file"
-                  className="absolute right-4 top-4 flex size-8 items-center justify-center rounded-xs border border-border-default bg-surface-1 text-text-secondary transition-colors duration-[var(--duration-normal)] ease-[var(--ease-standard)] hover:bg-surface-1-hover hover:text-text-primary"
+                  disabled={isUploading}
+                  className="absolute right-4 top-4 flex size-8 items-center justify-center rounded-xs bg-surface-1 text-text-secondary transition-colors duration-[var(--duration-normal)] ease-[var(--ease-standard)] hover:bg-surface-1-hover hover:text-text-primary"
                   onClick={clearFile}
                 >
                   <X aria-hidden="true" className="size-4" />
@@ -254,7 +302,7 @@ export function UploadNewVersionModal({
 
               <div className="flex items-center justify-between gap-4 px-4 py-4">
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex size-11 shrink-0 items-center justify-center rounded-xs border border-border-default text-text-secondary">
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-xs bg-surface-2 text-text-secondary">
                     <FileText aria-hidden="true" className="size-5" />
                   </span>
                   <div className="min-w-0">
@@ -271,7 +319,8 @@ export function UploadNewVersionModal({
 
                 <button
                   type="button"
-                  className="inline-flex h-9 shrink-0 items-center justify-center rounded-sm border border-border-default px-3 text-[13px] leading-4 font-semibold text-text-primary transition-colors duration-[var(--duration-normal)] ease-[var(--ease-standard)] hover:bg-surface-1-hover"
+                  disabled={isUploading}
+                  className="inline-flex h-9 shrink-0 items-center justify-center rounded-sm px-3 text-[13px] leading-4 font-semibold text-text-primary transition-colors duration-[var(--duration-normal)] ease-[var(--ease-standard)] hover:bg-surface-1-hover"
                   onClick={() => fileInputRef.current?.click()}
                 >
                   Replace
@@ -307,7 +356,7 @@ export function UploadNewVersionModal({
               onDragOver={(event) => event.preventDefault()}
               onDrop={handleDrop}
             >
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-xs border border-border-default text-text-secondary">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-xs bg-surface-2 text-text-secondary">
                 <Plus aria-hidden="true" className="size-4" />
               </span>
               <div>
@@ -323,6 +372,7 @@ export function UploadNewVersionModal({
             ref={fileInputRef}
             tabIndex={-1}
             type="file"
+            disabled={isUploading}
             accept="image/jpeg,image/png,image/webp,image/avif"
             className="sr-only"
             onChange={handleFileChange}
@@ -337,21 +387,32 @@ export function UploadNewVersionModal({
           <Textarea
             label="Version note"
             optional
+            disabled={isUploading}
             placeholder="Briefly describe what changed in this version"
             className="min-h-[90px] resize-none"
+            value={versionNote}
+            onChange={(event) => setVersionNote(event.target.value)}
           />
+          {uploadError ? <p role="alert" className="text-xs leading-4 text-status-danger">{uploadError}</p> : null}
+          {isUploading ? (
+            <div aria-live="polite" className="space-y-1.5">
+              <div className="flex justify-between text-xs text-text-secondary"><span>Uploading version…</span><span>{uploadProgress}%</span></div>
+              <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={uploadProgress} aria-label="Version upload progress" className="h-1 overflow-hidden bg-surface-3"><div className="h-full bg-accent-default transition-[width]" style={{ width: `${uploadProgress}%` }} /></div>
+            </div>
+          ) : null}
         </div>
 
-        <footer className="flex justify-end gap-2 border-t border-border-subtle px-6 py-6">
+        <footer className="flex shrink-0 justify-end gap-2 border-t border-border-subtle px-6 py-6">
           <button
             type="button"
-            className="inline-flex h-9 items-center justify-center rounded-sm border border-border-default px-3 text-[13px] leading-4 font-semibold text-text-primary transition-colors duration-[var(--duration-normal)] ease-[var(--ease-standard)] hover:bg-surface-1-hover"
+            disabled={isUploading}
+            className="inline-flex h-9 items-center justify-center rounded-sm px-3 text-[13px] leading-4 font-semibold text-text-primary transition-colors duration-[var(--duration-normal)] ease-[var(--ease-standard)] hover:bg-surface-1-hover"
             onClick={closeModal}
           >
             Cancel
           </button>
-          <Button className="h-9" disabled>
-            Upload v{nextVersion}
+          <Button className="h-9" disabled={!file || isUploading} onClick={uploadVersion}>
+            {isUploading ? "Uploading…" : `Upload v${nextVersion}`}
           </Button>
         </footer>
       </div>

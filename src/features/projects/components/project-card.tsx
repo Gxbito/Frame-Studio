@@ -1,124 +1,89 @@
+import { ArrowRight, UsersRound } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+
 import { StatusTag } from "@/components/shared";
 import { cn } from "@/lib/utils";
-import type { ProjectCategory, ProjectStatus } from "@/types";
+import type { ProjectCardData } from "@/types";
 
 export interface ProjectCardProps {
+  project: ProjectCardData;
   className?: string;
-  name?: string;
-  description?: string | null;
-  category?: ProjectCategory | null;
-  dueDate?: string | null;
-  status?: ProjectStatus;
-  assetsCount?: number;
-  assetsInReviewCount?: number;
-  membersCount?: number;
 }
 
-const categoryLabels: Record<ProjectCategory, string> = {
-  branding: "Branding",
-  campaign: "Campaign",
-  other: "Other",
-  packaging: "Packaging",
-  photography: "Photography",
-  social_media: "Social media",
-  web: "Web",
-};
-
-export function ProjectCard({
-  assetsCount = 14,
-  assetsInReviewCount = 3,
-  category = "campaign",
-  className,
-  description = "Desc",
-  dueDate,
-  membersCount = 4,
-  name = "Campaign Hero",
-  status = "active",
-}: ProjectCardProps) {
-  const summary = [category ? categoryLabels[category] : null, description]
+export function ProjectCard({ className, project }: ProjectCardProps) {
+  const summary = [project.description, project.category?.replaceAll("_", " ")]
     .filter(Boolean)
-    .join(" — ");
+    .join(" - ");
 
   return (
-    <article
-      aria-label={name}
+    <Link
+      href={`/projects/${project.id}`}
+      aria-label={`Open project ${project.name}`}
+      data-slot="project-card"
       className={cn(
-        "overflow-hidden rounded-sm border border-border-default bg-surface-1",
+        "group block overflow-hidden rounded-md bg-surface-1 shadow-[var(--shadow-card)] transition-[box-shadow,transform] duration-[var(--duration-normal)] ease-[var(--ease-standard)] hover:-translate-y-px hover:shadow-[var(--shadow-popover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-border-focus",
         className,
       )}
     >
-      <div
-        role="img"
-        aria-label="Project preview placeholder"
-        className="grid aspect-[16/5] min-h-48 grid-cols-3 overflow-hidden bg-background-canvas"
-      >
-        <div className="border-r border-border-subtle bg-background-canvas" />
-        <div className="border-r border-border-subtle bg-surface-1" />
-        <div className="bg-background-canvas" />
+      <div className="relative h-[170px] overflow-hidden border-b border-border-subtle bg-background-canvas sm:h-[190px]">
+        <Image
+          src="/dashboard/project-cover.png"
+          alt={`Preview of ${project.name}`}
+          fill
+          sizes="(max-width: 768px) 100vw, 33vw"
+          className="object-cover"
+        />
       </div>
 
-      <div className="p-8">
-        <div className="flex items-start justify-between gap-6">
+      <div className="p-4">
+        <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 className="type-heading-1 truncate text-text-primary">
-              {name}
-            </h2>
-            <p className="type-body-large mt-2 truncate text-text-secondary">
-              {summary || "No description"}
-            </p>
+            <h2 className="type-label-medium truncate text-text-primary">{project.name}</h2>
+            <p className="type-caption mt-1 truncate text-text-tertiary">{summary || "No description"}</p>
           </div>
-
-          <StatusTag status={status} />
+          <StatusTag status={project.status} />
         </div>
 
-        <div className="my-6 border-t border-border-subtle" />
+        <div className="my-2.5 border-t border-border-subtle" />
 
-        <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-5">
-          <div className="flex gap-6">
-            <div>
-              <p className="type-overline text-text-tertiary">Assets</p>
-              <p className="type-heading-2 mt-1 text-text-primary">{assetsCount}</p>
-            </div>
-
-            <div className="border-l border-border-subtle pl-6">
-              <p className="type-overline text-text-tertiary">In review</p>
-              <p className="type-heading-2 mt-1 text-text-primary">
-                {assetsInReviewCount}
-              </p>
-            </div>
-          </div>
-
-          {dueDate ? (
-            <p className="type-body-large text-text-secondary">Due {dueDate}</p>
-          ) : null}
-        </div>
-
-        <div className="mt-8 flex items-center gap-4">
-          <div aria-label={`${membersCount} project members`} className="flex items-center">
-            {Array.from({ length: Math.min(membersCount, 3) }, (_, index) => (
-              <span
-                key={index}
-                aria-hidden="true"
-                className={cn(
-                  "flex size-9 items-center justify-center rounded-full border-2 border-surface-1 text-[11px] leading-none font-semibold text-text-primary",
-                  index > 0 && "-ml-2",
-                  index === 0
-                    ? "bg-accent-default"
-                    : index === 1
-                      ? "bg-status-info"
-                      : "bg-status-success",
-                )}
-              >
-                FT
-              </span>
-            ))}
-          </div>
-
-          <p className="type-body-medium text-text-secondary">
-            {membersCount} {membersCount === 1 ? "member" : "members"}
+        <div className="flex items-center justify-between gap-3">
+          <p className="min-w-0 truncate font-mono text-[11px] text-text-tertiary">
+            <span>{project.assetsCount} {project.assetsCount === 1 ? "asset" : "assets"}</span>
+            <span className="px-1.5 text-text-disabled" aria-hidden="true">·</span>
+            <span className="text-accent-text">{project.assetsInReviewCount} in review</span>
           </p>
+          {project.dueDate ? <p className="shrink-0 type-metadata text-text-tertiary">Due {formatDueDate(project.dueDate)}</p> : null}
+        </div>
+
+        <div className="mt-3 flex items-center justify-between border-t border-border-subtle pt-3">
+          <span className="inline-flex min-w-0 items-center gap-2 type-metadata text-text-secondary">
+            {project.memberPreviews?.length ? (
+              <span aria-hidden="true" className="flex -space-x-1.5">
+                {project.memberPreviews.map((member, index) => (
+                  <span
+                    key={member.id}
+                    title={member.fullName}
+                    className={cn(
+                      "grid size-5 place-items-center rounded-full border border-background-subtle text-[8px] font-semibold",
+                      ["bg-accent-default text-text-primary", "bg-status-info text-background-base", "bg-status-success text-background-base"][index % 3],
+                    )}
+                  >
+                    {member.initials}
+                  </span>
+                ))}
+              </span>
+            ) : <UsersRound aria-hidden="true" className="size-3.5 text-text-tertiary" />}
+            {project.membersCount} {project.membersCount === 1 ? "member" : "members"}
+          </span>
+          <ArrowRight aria-hidden="true" className="size-4 text-text-tertiary transition-transform group-hover:translate-x-0.5 group-hover:text-text-primary" />
         </div>
       </div>
-    </article>
+    </Link>
   );
+}
+
+function formatDueDate(value: string) {
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "2-digit", timeZone: "UTC" })
+    .format(new Date(`${value}T00:00:00.000Z`));
 }

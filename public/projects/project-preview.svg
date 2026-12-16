@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="280" viewBox="0 0 960 280" fill="none">
+  <rect width="640" height="280" fill="#05090F"/>
+  <path d="M0 207C128 153 151 61 282 33c101-22 180 60 358 5v242H0V207Z" fill="#071521"/>
+  <path d="M0 231c113-64 189-66 273-108 112-56 215-55 367 2v155H0v-49Z" fill="#0A2032"/>
+  <g stroke="#78B8E8" stroke-width="4" opacity=".85">
+    <ellipse cx="188" cy="119" rx="72" ry="87" transform="rotate(25 188 119)"/>
+    <ellipse cx="188" cy="119" rx="55" ry="101" transform="rotate(-26 188 119)"/>
+    <ellipse cx="325" cy="171" rx="40" ry="75" transform="rotate(28 325 171)"/>
+  </g>
+  <g stroke="#F2F4FF" stroke-width="2" opacity=".8">
+    <ellipse cx="188" cy="119" rx="64" ry="79" transform="rotate(25 188 119)"/>
+    <ellipse cx="325" cy="171" rx="31" ry="66" transform="rotate(28 325 171)"/>
+    <path d="M93 51c36-38 89-40 120-19M280 215c17 18 39 27 64 26"/>
+  </g>
+  <circle cx="250" cy="157" r="17" fill="#BE4A22"/>
+  <circle cx="250" cy="157" r="9" fill="#FFB98A"/>
+  <rect x="640" width="320" height="280" fill="#DCD9E8"/>
+  <path d="M640 53h320M640 112h320M640 171h320M640 230h320M693 0v280m70-280v280m70-280v280m70-280v280" stroke="#BBB7CB" stroke-width="1"/>
+  <path d="M655 166h45c20 0 24-44 46-44h36c16 0 20 34 40 34h25c19 0 24 45 41 45h47" stroke="#8060CB" stroke-width="4"/>
+  <path d="M661 193h33c20 0 23-29 43-29h43c18 0 20 23 39 23h40c18 0 21 38 41 38h51" stroke="#BE4A22" stroke-width="4"/>
+  <rect x="665" y="142" width="78" height="22" rx="3" fill="#B8A8E4"/>
+  <text x="673" y="157" fill="#30234F" font-family="Arial,sans-serif" font-size="10" font-weight="700">BRAND IDENTITY</text>
+  <rect x="783" y="76" width="88" height="23" rx="3" fill="#C9B9F2"/>
+  <text x="791" y="92" fill="#30234F" font-family="Arial,sans-serif" font-size="10" font-weight="700">Visual assets</text>
+  <rect x="831" y="190" width="76" height="25" rx="3" fill="#BE4A22"/>
+  <text x="840" y="207" fill="#FFF5EF" font-family="Arial,sans-serif" font-size="11" font-weight="700">3D Assets</text>
+</svg>

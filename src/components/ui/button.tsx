@@ -23,8 +23,8 @@ export function Button({
       data-slot="button"
       className={cn(
         "inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-xs bg-accent-default font-semibold text-text-primary select-none",
-        "transition-colors duration-[var(--duration-normal)] ease-[var(--ease-standard)]",
-        "hover:bg-accent-hover active:bg-accent-active",
+        "transition-[background-color,transform,box-shadow] duration-[var(--duration-normal)] ease-[var(--ease-standard)]",
+        "hover:bg-accent-hover active:translate-y-px active:bg-accent-active",
         "disabled:pointer-events-none disabled:opacity-50",
         sizeClasses[size],
         className,

@@ -4,54 +4,61 @@
   color-scheme: dark;
 
   /* Background */
-  --background-base: #101010;
-  --background-subtle: #151515;
-  --background-canvas: #0b0b0a;
+  --background-base: #090a0c;
+  --background-subtle: #101114;
+  --background-canvas: #070809;
+  --canvas-grid: #15171b;
 
   /* Surface */
-  --surface-1: #181818;
-  --surface-1-hover: #1f1f1f;
-  --surface-2: #202020;
-  --surface-2-hover: #282828;
-  --surface-3: #2b2b2b;
+  --surface-1: #131518;
+  --surface-1-hover: #1b1e22;
+  --surface-2: #191c20;
+  --surface-2-hover: #22262b;
+  --surface-3: #2a2e33;
 
   /* Border */
-  --border-subtle: #242424;
-  --border-default: #333333;
-  --border-strong: #4a4a4a;
-  --border-focus: #d85a1f;
+  --border-subtle: #202328;
+  --border-default: #343941;
+  --border-strong: #4c535d;
+  --border-focus: #e78a57;
 
   /* Text */
-  --text-primary: #f3f1ee;
-  --text-secondary: #b5b0aa;
-  --text-tertiary: #7e7973;
-  --text-disabled: #55514d;
-  --text-inverse: #111111;
+  --text-primary: #f1f3f5;
+  --text-secondary: #b9bec6;
+  --text-tertiary: #89919b;
+  --text-disabled: #626a75;
+  --text-inverse: #111316;
 
   /* Accent */
-  --accent-default: #d85a1f;
-  --accent-hover: #ea6b2d;
-  --accent-active: #b94718;
-  --accent-subtle: #351a10;
-  --accent-text: #ff9a67;
+  --accent-default: #c6532d;
+  --accent-hover: #d35d35;
+  --accent-active: #a94325;
+  --accent-subtle: #35211c;
+  --accent-text: #f6a17d;
 
   /* Status */
-  --status-info: #68b7e8;
-  --status-success: #62c79a;
-  --status-warning: #d89a52;
-  --status-danger: #e77966;
-  --status-neutral: #918c86;
-  --status-surface-info: #102633;
-  --status-surface-success: #10271d;
-  --status-surface-warning: #2c2013;
-  --status-surface-danger: #301512;
-  --status-surface-neutral: #252422;
+  --status-info: #78b6d7;
+  --status-success: #70bd91;
+  --status-warning: #dfb260;
+  --status-danger: #df8179;
+  --status-neutral: #9ca3ad;
+  --status-surface-info: #172832;
+  --status-surface-success: #172a20;
+  --status-surface-warning: #302819;
+  --status-surface-danger: #311f20;
+  --status-surface-neutral: #24272c;
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.14), 0 4px 12px rgb(0 0 0 / 0.1);
+  --shadow-popover: 0 8px 24px rgb(0 0 0 / 0.24), 0 2px 6px rgb(0 0 0 / 0.16);
+  --shadow-dialog: 0 16px 40px rgb(0 0 0 / 0.32), 0 4px 12px rgb(0 0 0 / 0.18);
 
   /* Motion */
-  --duration-fast: 80ms;
-  --duration-normal: 120ms;
-  --duration-medium: 180ms;
-  --duration-slow: 240ms;
+  --duration-fast: 120ms;
+  --duration-normal: 180ms;
+  --duration-medium: 220ms;
+  --duration-slow: 260ms;
+  --duration-slower: 300ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-enter: cubic-bezier(0, 0, 0.2, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
@@ -61,6 +68,7 @@
   --color-background-base: var(--background-base);
   --color-background-subtle: var(--background-subtle);
   --color-background-canvas: var(--background-canvas);
+  --color-canvas-grid: var(--canvas-grid);
   --color-surface-1: var(--surface-1);
   --color-surface-1-hover: var(--surface-1-hover);
   --color-surface-2: var(--surface-2);
@@ -136,6 +144,33 @@
     outline: 2px solid var(--border-focus);
     outline-offset: 2px;
   }
+
+  dialog[open] {
+    animation: dialog-enter var(--duration-medium) var(--ease-enter) both;
+  }
+
+  [role="dialog"][aria-modal="true"] {
+    animation: dialog-enter var(--duration-medium) var(--ease-enter) both;
+  }
+
+  dialog[open]::backdrop {
+    animation: backdrop-enter var(--duration-medium) var(--ease-standard) both;
+  }
+}
+
+@keyframes dialog-enter {
+  from { opacity: 0; transform: translateY(6px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes backdrop-enter {
+  from { background-color: rgb(0 0 0 / 0); }
+  to { background-color: rgb(0 0 0 / 0.62); }
+}
+
+@keyframes popover-enter {
+  from { opacity: 0; transform: translateY(-3px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 @layer utilities {
