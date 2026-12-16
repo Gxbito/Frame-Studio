@@ -129,3 +129,24 @@ npm run lint      # ESLint
 npm run typecheck # comprobación de TypeScript
 npm run build     # build de producción
 ```
+## Capturas
+
+**Dashboard** — proyectos activos, pendientes de revisión y actividad reciente.
+
+<img width="2944" height="1800" alt="Dashboard" src="https://github.com/user-attachments/assets/7b9e043f-54d3-4708-a6b9-5ea9dfba9ab1" />
+
+**Project view** — biblioteca de assets y estados de revisión.
+
+<img width="2968" height="2444" alt="Project" src="https://github.com/user-attachments/assets/a96c1ec2-bac0-42b8-a136-1fc49aafd4bd" />
+
+**Reviewer** — anotaciones visuales y flujo de aprobación.
+
+<img width="3182" height="1800" alt="Reviewer" src="https://github.com/user-attachments/assets/a3ab27a2-6976-4d94-9477-fb5da1d6a1d2" />
+
+## Autor
+
+**Gabriel Martinez** — Frontend Developer.
+
+- [Portfolio](https://www.gabydev.dev/)
+- [GitHub](https://github.com/Gxbito)
+- [LinkedIn](https://www.linkedin.com/in/gabriel-martinez-4713a629b)
