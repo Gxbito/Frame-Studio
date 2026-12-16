@@ -81,7 +81,7 @@ export function ProjectsPage({ projects }: { projects: ProjectCardData[] }) {
 
           {visibleProjects.length > 0 ? (
             <div className="mx-auto grid w-full grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-4 p-4">
-              {visibleProjects.map((project) => <ProjectCard key={project.id} project={project} />)}
+              {visibleProjects.map((project, index) => <ProjectCard key={project.id} project={project} eagerPreview={index === 0} />)}
             </div>
           ) : projects.length === 0 ? (
             <div className="min-h-[272px] rounded-sm bg-surface-1">

@@ -32,6 +32,7 @@ export function ReviewerScreen({ data, userName, userRole }: { data: ReviewerDat
   const [keyboardPoint, setKeyboardPoint] = useState<{ x: number; y: number } | null>(null);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  const [annotationBusyId, setAnnotationBusyId] = useState<string | null>(null);
   const [decisionBusy, setDecisionBusy] = useState(false);
   const [pendingDecision, setPendingDecision] = useState<"approved" | "changes_requested" | null>(null);
   const [decisionError, setDecisionError] = useState<string | null>(null);
@@ -42,7 +43,8 @@ export function ReviewerScreen({ data, userName, userRole }: { data: ReviewerDat
   const annotations = useMemo(() => data.annotations.filter((item) => item.versionId === versionId), [data.annotations, versionId]);
   const selectedAnnotation = annotations.find((item) => item.id === selectedId);
   const isCurrentVersion = versionId === data.currentVersionId;
-  const canAnnotate = data.project.status === "active" && (data.asset.status === "ready_for_review" || data.asset.status === "in_review") && isCurrentVersion;
+  const isFeedbackAvailable = data.project.status === "active" && (data.asset.status === "ready_for_review" || data.asset.status === "in_review") && isCurrentVersion;
+  const canAnnotate = isFeedbackAvailable && (data.canReview || data.canManage);
   const canDecide = canMakeReviewDecision({ assetStatus: data.asset.status, projectStatus: data.project.status, isCurrentVersion, isAssignedReviewer: data.canReview });
 
   useEffect(() => {
@@ -123,12 +125,20 @@ export function ReviewerScreen({ data, userName, userRole }: { data: ReviewerDat
   }
 
   async function toggleStatus(annotationId: string, status: "open" | "resolved") {
+    if (annotationBusyId) return;
     setError(null);
-    const response = await fetch(`/api/annotations/${annotationId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) });
-    if (response.ok) router.refresh();
-    else { const result = await response.json() as { error?: string }; setError(result.error ?? "No se pudo actualizar la anotaciÃ³n."); }
+    setAnnotationBusyId(annotationId);
+    try {
+      const response = await fetch(`/api/annotations/${annotationId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) });
+      const result = await response.json().catch(() => ({})) as { error?: string };
+      if (!response.ok) throw new Error(result.error ?? "No se pudo actualizar la anotación.");
+      router.refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudo actualizar la anotación.");
+    } finally {
+      setAnnotationBusyId(null);
+    }
   }
-
   async function submitDecision() {
     if (!pendingDecision || !versionId || decisionBusy || !canDecide) return;
     setDecisionBusy(true);
@@ -159,8 +169,22 @@ export function ReviewerScreen({ data, userName, userRole }: { data: ReviewerDat
   const renderAnnotation = (item: (typeof annotations)[number]) => {
     const index = annotations.findIndex((annotation) => annotation.id === item.id);
     const first = item.comments[0];
-    return <FeedbackComment key={item.id} annotationNumber={index + 1} authorName={first?.authorName ?? item.authorName} body={first?.body ?? "Annotation"} timestamp={formatCommentTime(first?.createdAt ?? item.createdAt)} status={item.status} selected={selectedId === item.id} canToggleStatus={canAnnotate} onSelect={() => { setSelectedId(item.id); setDraftPoint(null); }} onToggleStatus={() => { void toggleStatus(item.id, item.status === "open" ? "resolved" : "open"); }} replies={item.comments.slice(1).map((comment) => ({ id: comment.id, authorName: comment.authorName, body: comment.body, timestamp: formatCommentTime(comment.createdAt) }))} />;
-  };
+    return (
+      <FeedbackComment
+        key={item.id}
+        annotationNumber={index + 1}
+        authorName={first?.authorName ?? item.authorName}
+        body={first?.body ?? "Annotation"}
+        timestamp={formatCommentTime(first?.createdAt ?? item.createdAt)}
+        status={item.status}
+        selected={selectedId === item.id}
+        canToggleStatus={canAnnotate && annotationBusyId !== item.id}
+        onSelect={() => { setSelectedId(item.id); setDraftPoint(null); }}
+        onToggleStatus={() => { void toggleStatus(item.id, item.status === "open" ? "resolved" : "open"); }}
+        replies={item.comments.slice(1).map((comment) => ({ id: comment.id, authorName: comment.authorName, body: comment.body, timestamp: formatCommentTime(comment.createdAt) }))}
+      />
+    );
+  };;
   return (
     <div className="flex min-h-dvh flex-col bg-background-base text-text-primary md:h-dvh md:min-h-[560px] md:flex-row md:overflow-hidden">
       <ReviewerWorkspaceRail userName={userName} userRole={userRole} projectId={data.project.id} />
@@ -220,7 +244,7 @@ export function ReviewerScreen({ data, userName, userRole }: { data: ReviewerDat
               </div>
               {version?.imageUrl ? (
                 <div ref={imageRef} role={tool === "comment" && canAnnotate ? "group" : undefined} tabIndex={tool === "comment" && canAnnotate ? 0 : -1} aria-label={tool === "comment" && canAnnotate ? "Place feedback on image. Use arrow keys to position the marker, then press Enter or Space." : undefined} aria-describedby={tool === "comment" && canAnnotate ? "review-image-keyboard-help" : undefined} onClick={placePin} onKeyDown={handleImageKeyDown} className={cn("relative max-h-[calc(100%-5rem)] max-w-[calc(100%-8.5rem)] shrink-0 shadow-[0_24px_48px_rgba(0,0,0,0.42)]", tool === "comment" && canAnnotate ? "cursor-crosshair focus-visible:outline-2 focus-visible:outline-border-focus" : "cursor-default")} style={{ width: version.width && version.height ? `min(calc((100dvh - 13rem) * ${version.width / version.height}), calc(100% - 8.5rem))` : "min(80%, 1000px)", aspectRatio: version.width && version.height ? `${version.width}/${version.height}` : "4/3", transform: `scale(${zoom})` }}>
-                  <Image src={version.imageUrl} alt={version.fileName} width={version.width ?? 1600} height={version.height ?? 1200} unoptimized className="size-full select-none object-contain" draggable={false} />
+                  <Image src={version.imageUrl} alt={version.fileName} width={version.width ?? 1600} height={version.height ?? 1200} unoptimized loading="eager" className="size-full select-none object-contain" draggable={false} />
                   {annotations.map((item, index) => <button key={item.id} type="button" aria-label={`Annotation ${index + 1}`} aria-pressed={item.id === selectedId} onClick={(event) => { event.stopPropagation(); setSelectedId(item.id); setDraftPoint(null); setTool("select"); }} className={cn("absolute z-10 grid size-5 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-text-primary text-[10px] font-mono text-text-primary shadow transition-[box-shadow,background-color] duration-[var(--duration-fast)] ease-[var(--ease-standard)]", item.status === "resolved" ? "bg-text-disabled/80" : "bg-accent-default", selectedId === item.id && "ring-2 ring-text-primary")} style={{ left: `${item.x * 100}%`, top: `${item.y * 100}%` }}>{index + 1}</button>)}
                   {keyboardPoint ? <span aria-hidden="true" className="pointer-events-none absolute z-20 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2 border-text-primary bg-accent-default text-xs text-text-primary shadow" style={{ left: `${keyboardPoint.x * 100}%`, top: `${keyboardPoint.y * 100}%` }}>+</span> : null}
                   {draftPoint ? <span aria-label="New annotation location" className="pointer-events-none absolute z-10 grid size-5 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-text-primary bg-accent-default text-[10px] text-text-primary" style={{ left: `${draftPoint.x * 100}%`, top: `${draftPoint.y * 100}%` }}>+</span> : null}
@@ -230,7 +254,8 @@ export function ReviewerScreen({ data, userName, userRole }: { data: ReviewerDat
             </div>
             <footer className="flex min-h-8 shrink-0 flex-wrap items-center justify-between gap-2 rounded-md bg-background-subtle px-3 py-1.5 font-mono text-[10px] text-text-tertiary mt-0.5">
               <span>{version ? [version.fileName, version.width && version.height ? `${version.width} Ã— ${version.height} px` : null, version.mimeType.split("/").pop()?.toUpperCase(), formatSize(version.fileSize)].filter(Boolean).join(" Â· ") : "No file"} <span className="mx-1 text-text-disabled">Â·</span><strong className="font-normal text-accent-text">{openCount}/{totalCount} annotations open</strong></span>
-              <span>{data.memberCount} members</span>
+              {version?.versionNote ? <span className="min-w-0 flex-1 truncate text-text-secondary" title={version.versionNote}>Note: {version.versionNote}</span> : null}
+              <span className="shrink-0">{data.memberCount} members</span>
             </footer>
           </section>
 
@@ -312,7 +337,7 @@ export function ReviewerScreen({ data, userName, userRole }: { data: ReviewerDat
             <form className="shrink-0 border-t border-border-subtle bg-background-subtle p-2.5" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
               <p className="mb-1.5 flex items-center gap-1.5 type-metadata text-text-tertiary">
                 <CircleAlert aria-hidden="true" className="size-3 shrink-0" />
-                {!canAnnotate ? "Send this Asset for review to add feedback." : draftPoint ? "Click placed. Add your feedback." : selectedAnnotation ? "Reply to this annotation" : tool === "comment" ? "Click on the image to place an annotation" : "Select Comment, then click on the image"}
+                {!isFeedbackAvailable ? "Send this Asset for review to add feedback." : !canAnnotate ? "You don't have permission to add feedback to this Asset." : draftPoint ? "Click placed. Add your feedback." : selectedAnnotation ? "Reply to this annotation" : tool === "comment" ? "Click on the image to place an annotation" : "Select Comment, then click on the image"}
               </p>
               <div className="flex min-h-9 items-center gap-1 rounded-sm border border-border-subtle bg-background-base pl-1.5 pr-1 focus-within:border-border-focus">
                 <span role="img" aria-label={userName + " avatar"} className="grid size-6 shrink-0 place-items-center rounded-full bg-surface-2 font-mono text-[9px] text-text-tertiary">

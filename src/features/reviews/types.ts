@@ -31,6 +31,7 @@ export interface ReviewerVersion {
   id: string;
   versionNumber: number;
   fileName: string;
+  versionNote: string | null;
   mimeType: string;
   fileSize: number;
   width: number | null;
@@ -57,6 +58,7 @@ export interface ReviewerData {
   decisions: ReviewerDecision[];
   memberCount: number;
   canReview: boolean;
+  canManage: boolean;
 }
 
 export interface ReviewItem {

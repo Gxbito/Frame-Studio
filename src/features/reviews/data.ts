@@ -1,20 +1,22 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
-import type { AnnotationStatus, AssetStatus, ProjectStatus } from "@/types";
+import type { AnnotationStatus, AssetStatus, ProjectMemberRole, ProjectStatus } from "@/types";
 import type { ReviewItem, ReviewerAnnotation, ReviewerComment, ReviewerData, ReviewerDecision, ReviewerVersion } from "./types";
+import { isAssetVisibleInReviewInbox } from "./visibility";
 
 const bucket = "frame-assets";
 
 export async function getReviewerData(assetId: string): Promise<ReviewerData | null> {
   const supabase = await createClient();
-  const { data: assetRaw } = await supabase.from("assets").select("id,project_id,name,category,status,current_version_id").eq("id", assetId).maybeSingle();
+  const { data: assetRaw, error: assetError } = await supabase.from("assets").select("id,project_id,name,category,status,current_version_id").eq("id", assetId).maybeSingle();
+  if (assetError) throw new Error("No se pudo buscar el Asset del Reviewer.");
   if (!assetRaw) return null;
   const asset = assetRaw as { id: string; project_id: string; name: string; category: string | null; status: AssetStatus; current_version_id: string | null };
   const [projectResult, assetsResult, versionsResult, annotationsResult, decisionsResult, memberResult, signedUser] = await Promise.all([
-    supabase.from("projects").select("id,name,description,status,due_date").eq("id", asset.project_id).maybeSingle(),
+    supabase.from("projects").select("id,name,description,status,due_date,workspace_id").eq("id", asset.project_id).maybeSingle(),
     supabase.from("assets").select("id,name,category,status").eq("project_id", asset.project_id).order("created_at"),
-    supabase.from("asset_versions").select("id,version_number,file_name,storage_path,mime_type,file_size,width,height").eq("asset_id", assetId).order("version_number", { ascending: false }),
+    supabase.from("asset_versions").select("id,version_number,file_name,version_note,storage_path,mime_type,file_size,width,height").eq("asset_id", assetId).order("version_number", { ascending: false }),
     supabase.from("annotations").select("id,version_id,x,y,status,created_by,created_at").eq("asset_id", assetId).order("created_at"),
     supabase.from("review_decisions").select("id,version_id,user_id,decision,note,created_at").eq("asset_id", assetId).order("created_at", { ascending: false }),
     supabase.from("project_members").select("id", { count: "exact", head: true }).eq("project_id", asset.project_id),
@@ -22,9 +24,9 @@ export async function getReviewerData(assetId: string): Promise<ReviewerData | n
   ]);
   if (projectResult.error || assetsResult.error || versionsResult.error || annotationsResult.error || decisionsResult.error) throw new Error("No se pudieron cargar los datos del Reviewer.");
   if (!projectResult.data) return null;
-  const project = projectResult.data as { id: string; name: string; description: string | null; status: ProjectStatus; due_date: string | null };
+  const project = projectResult.data as { id: string; name: string; description: string | null; status: ProjectStatus; due_date: string | null; workspace_id: string };
   const assetRows = (assetsResult.data ?? []) as { id: string; name: string; category: string | null; status: AssetStatus }[];
-  const versionRows = (versionsResult.data ?? []) as { id: string; version_number: number; file_name: string; storage_path: string; mime_type: string; file_size: number; width: number | null; height: number | null }[];
+  const versionRows = (versionsResult.data ?? []) as { id: string; version_number: number; file_name: string; version_note: string | null; storage_path: string; mime_type: string; file_size: number; width: number | null; height: number | null }[];
   const annotationRows = (annotationsResult.data ?? []) as { id: string; version_id: string; x: number; y: number; status: AnnotationStatus; created_by: string; created_at: string }[];
   const decisionRows = (decisionsResult.data ?? []) as { id: string; version_id: string; user_id: string; decision: ReviewerDecision["decision"]; note: string | null; created_at: string }[];
   const annotationIds = annotationRows.map((row) => row.id);
@@ -53,7 +55,7 @@ export async function getReviewerData(assetId: string): Promise<ReviewerData | n
   const versions: ReviewerVersion[] = await Promise.all(versionRows.map(async (row) => {
     const { data, error } = await supabase.storage.from(bucket).createSignedUrl(row.storage_path, 60 * 60);
     if (error) throw new Error("No se pudieron cargar los archivos del Reviewer.");
-    return { id: row.id, versionNumber: row.version_number, fileName: row.file_name, mimeType: row.mime_type, fileSize: Number(row.file_size), width: row.width, height: row.height, imageUrl: data?.signedUrl ?? "" };
+    return { id: row.id, versionNumber: row.version_number, fileName: row.file_name, versionNote: row.version_note, mimeType: row.mime_type, fileSize: Number(row.file_size), width: row.width, height: row.height, imageUrl: data?.signedUrl ?? "" };
   }));
   const versionNumberById = new Map(versionRows.map((row) => [row.id, row.version_number]));
   const decisions: ReviewerDecision[] = decisionRows.map((row) => ({
@@ -101,21 +103,29 @@ export async function getReviewerData(assetId: string): Promise<ReviewerData | n
   if (!selectedAsset) return null;
   const userId = signedUser.data.user?.id;
   let canReview = false;
+  let canManage = false;
   if (userId) {
-    const [userProjectRole, userAssetAssignment] = await Promise.all([
+    const [userProjectRole, userAssetAssignment, userWorkspaceRole] = await Promise.all([
       supabase.from("project_members").select("role").eq("project_id", asset.project_id).eq("user_id", userId).maybeSingle(),
       supabase.from("asset_reviewers").select("id").eq("asset_id", assetId).eq("user_id", userId).maybeSingle(),
+      supabase.from("workspace_members").select("role").eq("workspace_id", project.workspace_id).eq("user_id", userId).maybeSingle(),
     ]);
+    if (userProjectRole.error || userAssetAssignment.error || userWorkspaceRole.error) {
+      throw new Error("No se pudieron comprobar los permisos del Reviewer.");
+    }
     canReview = userProjectRole.data?.role === "reviewer" || userProjectRole.data?.role === "client" || Boolean(userAssetAssignment.data);
+    canManage = userWorkspaceRole.data?.role === "owner" || userWorkspaceRole.data?.role === "member" || userProjectRole.data?.role === "owner" || userProjectRole.data?.role === "creative";
   }
   return {
     project: { id: project.id, name: project.name, description: project.description, status: project.status, dueDate: project.due_date },
-    assets, asset: selectedAsset, currentVersionId: asset.current_version_id, versions, annotations, decisions, memberCount: memberResult.count ?? 0, canReview,
+    assets, asset: selectedAsset, currentVersionId: asset.current_version_id, versions, annotations, decisions, memberCount: memberResult.count ?? 0, canReview, canManage,
   };
 }
 
 export async function getReviews(): Promise<ReviewItem[]> {
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return [];
   const { data: projectRows, error: projectsError } = await supabase
     .from("projects")
     .select("id,name")
@@ -131,7 +141,21 @@ export async function getReviews(): Promise<ReviewItem[]> {
     .in("status", ["ready_for_review", "in_review", "changes_requested"])
     .order("updated_at", { ascending: false });
   if (assetsError) throw new Error("No se pudieron cargar los Assets de Reviews.");
-  const rows = (assetRows ?? []) as { id: string; project_id: string; name: string; status: ReviewItem["status"]; current_version_id: string | null; updated_at: string }[];
+  const allRows = (assetRows ?? []) as { id: string; project_id: string; name: string; status: ReviewItem["status"]; current_version_id: string | null; updated_at: string }[];
+  const [projectAssignmentsResult, reviewerAssignmentsResult] = await Promise.all([
+    supabase.from("project_members").select("project_id,role").eq("user_id", user.id).in("project_id", projects.map((project) => project.id)),
+    supabase.from("asset_reviewers").select("asset_id").eq("user_id", user.id),
+  ]);
+  if (projectAssignmentsResult.error || reviewerAssignmentsResult.error) {
+    throw new Error("No se pudieron cargar las asignaciones de Reviews.");
+  }
+  const projectRoleById = new Map(((projectAssignmentsResult.data ?? []) as { project_id: string; role: ProjectMemberRole }[]).map((row) => [row.project_id, row.role]));
+  const assignedAssetIds = new Set(((reviewerAssignmentsResult.data ?? []) as { asset_id: string }[]).map((row) => row.asset_id));
+  const rows = allRows.filter((row) => isAssetVisibleInReviewInbox(
+    row.status,
+    projectRoleById.get(row.project_id),
+    assignedAssetIds.has(row.id),
+  ));
   if (!rows.length) return [];
 
   const currentVersionIds = rows.map((row) => row.current_version_id).filter((id): id is string => Boolean(id));

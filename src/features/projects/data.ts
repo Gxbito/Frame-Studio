@@ -21,7 +21,7 @@ type ProjectRow = {
   updated_at: string;
 };
 
-type AssetStatusRow = { project_id: string; status: AssetStatus };
+type AssetStatusRow = { project_id: string; status: AssetStatus; current_version_id: string | null };
 type ProjectMemberRow = { project_id: string; user_id: string };
 type ProjectAssetRow = {
   id: string;
@@ -98,6 +98,7 @@ function mapProject(
     assetsInReviewCount: assetCountsByStatus.in_review,
     assetCountsByStatus,
     membersCount: memberRows.filter((member) => member.project_id === row.id).length,
+    previewUrl: null,
   };
 }
 
@@ -121,7 +122,7 @@ async function addProjectSummaries(rows: ProjectRow[]): Promise<ProjectCardData[
   const supabase = await createClient();
   const ids = rows.map((row) => row.id);
   const [assetsResult, membersResult] = await Promise.all([
-    supabase.from("assets").select("project_id,status").in("project_id", ids),
+    supabase.from("assets").select("project_id,status,current_version_id,updated_at").in("project_id", ids).order("updated_at", { ascending: false }),
     supabase.from("project_members").select("project_id,user_id").in("project_id", ids),
   ]);
 
@@ -129,8 +130,26 @@ async function addProjectSummaries(rows: ProjectRow[]): Promise<ProjectCardData[
     throw new Error("No se pudieron cargar los resúmenes de Projects.");
   }
 
-  const assets = (assetsResult.data ?? []) as AssetStatusRow[];
+  const assets = (assetsResult.data ?? []) as (AssetStatusRow & { updated_at: string })[];
   const members = (membersResult.data ?? []) as ProjectMemberRow[];
+  const previewAssetByProject = new Map<string, string>();
+  for (const asset of assets) {
+    if (asset.current_version_id && !previewAssetByProject.has(asset.project_id)) {
+      previewAssetByProject.set(asset.project_id, asset.current_version_id);
+    }
+  }
+  const previewVersionIds = [...previewAssetByProject.values()];
+  const previewVersionsResult = previewVersionIds.length
+    ? await supabase.from("asset_versions").select("id,storage_path").in("id", previewVersionIds)
+    : { data: [], error: null };
+  if (previewVersionsResult.error) throw new Error("No se pudieron cargar las portadas de Projects.");
+  const previewVersionById = new Map(((previewVersionsResult.data ?? []) as { id: string; storage_path: string }[]).map((version) => [version.id, version.storage_path]));
+  const previewUrlByProject = new Map<string, string | null>(await Promise.all([...previewAssetByProject].map(async ([projectId, versionId]) => {
+    const storagePath = previewVersionById.get(versionId);
+    if (!storagePath) return [projectId, null] as const;
+    const { data, error } = await supabase.storage.from("frame-assets").createSignedUrl(storagePath, 3600);
+    return [projectId, error ? null : data.signedUrl] as const;
+  })));
   const memberIds = [...new Set(members.map((member) => member.user_id))];
   const profilesResult = memberIds.length
     ? await supabase.from("profiles").select("id,full_name").in("id", memberIds)
@@ -144,7 +163,11 @@ async function addProjectSummaries(rows: ProjectRow[]): Promise<ProjectCardData[
       const fullName = profileById.get(member.user_id);
       return fullName ? [{ id: member.user_id, fullName, initials: getInitials(fullName) }] : [];
     });
-    return { ...mapProject(row, assets, members), memberPreviews };
+    return {
+      ...mapProject(row, assets, members),
+      memberPreviews,
+      previewUrl: previewUrlByProject.get(row.id) ?? null,
+    };
   });
 }
 

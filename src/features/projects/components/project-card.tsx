@@ -1,4 +1,4 @@
-import { ArrowRight, UsersRound } from "lucide-react";
+import { ArrowRight, FolderOpen, UsersRound } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -9,9 +9,10 @@ import type { ProjectCardData } from "@/types";
 export interface ProjectCardProps {
   project: ProjectCardData;
   className?: string;
+  eagerPreview?: boolean;
 }
 
-export function ProjectCard({ className, project }: ProjectCardProps) {
+export function ProjectCard({ className, eagerPreview = false, project }: ProjectCardProps) {
   const summary = [project.description, project.category?.replaceAll("_", " ")]
     .filter(Boolean)
     .join(" - ");
@@ -26,14 +27,20 @@ export function ProjectCard({ className, project }: ProjectCardProps) {
         className,
       )}
     >
-      <div className="relative h-[170px] overflow-hidden border-b border-border-subtle bg-background-canvas sm:h-[190px]">
-        <Image
-          src="/dashboard/project-cover.png"
-          alt={`Preview of ${project.name}`}
-          fill
-          sizes="(max-width: 768px) 100vw, 33vw"
-          className="object-cover"
-        />
+      <div className="relative grid h-[170px] place-items-center overflow-hidden border-b border-border-subtle bg-background-canvas sm:h-[190px]">
+        {project.previewUrl ? (
+          <Image
+            src={project.previewUrl}
+            alt={`Preview asset for ${project.name}`}
+            fill
+            unoptimized
+            loading={eagerPreview ? "eager" : "lazy"}
+            sizes="(max-width: 768px) 100vw, 33vw"
+            className="object-cover"
+          />
+        ) : (
+          <FolderOpen aria-hidden="true" className="size-8 text-text-disabled" />
+        )}
       </div>
 
       <div className="p-4">

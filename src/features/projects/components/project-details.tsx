@@ -89,7 +89,7 @@ export function ProjectDetails({ detail, currentUserId }: { detail: ProjectDetai
                 ) : null}
                 <span aria-hidden="true" className="hidden h-4 border-l border-border-default sm:block" />
                 <div className="ml-auto flex shrink-0 items-center gap-2 sm:ml-0">
-                  <Button type="button" onClick={() => setIsAddingAsset(true)}>Add Asset</Button>
+                  <Button type="button" disabled={project.status !== "active"} title={project.status !== "active" ? "Only active Projects can add Assets" : undefined} onClick={() => setIsAddingAsset(true)}>Add Asset</Button>
                   <ProjectActionsMenu project={project} onEdit={() => setIsEditing(true)} />
                 </div>
               </div>

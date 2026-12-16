@@ -69,7 +69,7 @@ export function Dashboard({ className, activeProjects, overview, periodLabel, at
 
             {visibleProjects.length > 0 ? (
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                {visibleProjects.map((project) => <ProjectCard key={project.id} project={project} />)}
+                {visibleProjects.map((project, index) => <ProjectCard key={project.id} project={project} eagerPreview={index === 0} />)}
               </div>
             ) : activeProjects.length > 0 ? (
               <div className="rounded-sm bg-surface-1 px-4 py-8 text-center type-body-small text-text-tertiary">No projects match “{query}”.</div>

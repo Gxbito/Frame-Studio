@@ -1,7 +1,8 @@
 import "server-only";
 
-import type { ActivityEventType, AssetStatus, ProjectStatus } from "@/types";
+import type { ActivityEventType, AssetStatus, ProjectMemberRole, ProjectStatus } from "@/types";
 import { createClient } from "@/lib/supabase/server";
+import { isAssetVisibleInReviewInbox } from "@/features/reviews/visibility";
 
 export interface AttentionAsset {
   id: string;
@@ -197,8 +198,7 @@ export async function getDashboardData(): Promise<DashboardData> {
 }
 
 function isAssignedForAttention(asset: AssetRow, role: string | undefined, assignedAssetIds: Set<string>) {
-  if ((asset.status === "ready_for_review" || asset.status === "in_review") && (assignedAssetIds.has(asset.id) || role === "reviewer" || role === "client")) return true;
-  return asset.status === "changes_requested" && (role === "owner" || role === "creative");
+  return isAssetVisibleInReviewInbox(asset.status, role as ProjectMemberRole | undefined, assignedAssetIds.has(asset.id));
 }
 
 function activityAction(type: ActivityEventType) {
@@ -216,7 +216,7 @@ function activityAction(type: ActivityEventType) {
 }
 
 function activityHref(type: ActivityEventType, projectId: string | null, assetId: string | null) {
-  if (type === "asset_sent_for_review") return "/reviews";
+  if (type === "asset_sent_for_review") return assetId ? `/assets/${assetId}` : "/reviews";
   if (type === "project_created" || type === "asset_created") return projectId ? `/projects/${projectId}` : "/projects";
   if (assetId) return `/assets/${assetId}`;
   return projectId ? `/projects/${projectId}` : "/";

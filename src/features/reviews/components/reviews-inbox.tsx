@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, ClipboardList } from "lucide-react";
+import { ArrowUpRight, ClipboardList, Image as ImageIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -61,12 +61,12 @@ export function ReviewsInbox({ items }: { items: ReviewItem[] }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-border-subtle">
-              {visibleItems.map((item) => (
+              {visibleItems.map((item, index) => (
                 <tr key={item.id} className="group hover:bg-surface-1-hover">
                   <td className="px-4 py-3">
                     <Link href={`/assets/${item.id}`} className="flex min-w-0 items-center gap-3 rounded-xs focus-visible:outline-2 focus-visible:outline-border-focus">
-                      <span className="relative size-12 shrink-0 overflow-hidden bg-background-canvas">
-                        <Image src={item.thumbnailUrl ?? "/projects/project-preview.svg"} alt="" fill unoptimized sizes="48px" className="object-cover" />
+                      <span className="relative grid size-12 shrink-0 place-items-center overflow-hidden bg-background-canvas">
+                        {item.thumbnailUrl ? <Image src={item.thumbnailUrl} alt="" fill unoptimized loading={index === 0 ? "eager" : "lazy"} sizes="48px" className="object-cover" /> : <ImageIcon aria-hidden="true" className="size-5 text-text-disabled" />}
                       </span>
                       <span className="min-w-0"><span className="block truncate type-label-small text-text-primary">{item.name}</span><span className="block truncate type-caption text-text-tertiary">{item.projectName}</span></span>
                     </Link>

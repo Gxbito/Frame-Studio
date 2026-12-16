@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Send, Upload } from "lucide-react";
+import { ChevronDown, Image as ImageIcon, Send, Upload } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -39,7 +39,7 @@ export function AssetCard({
   version,
   openAnnotationsCount,
   updatedAt,
-  thumbnailUrl = "/projects/project-preview.svg",
+  thumbnailUrl,
   fileName,
   mimeType,
   fileSize,
@@ -62,6 +62,7 @@ export function AssetCard({
   const versionMenuRef = useRef<HTMLDivElement>(null);
   const versionTriggerRef = useRef<HTMLButtonElement>(null);
   const selectedVersion = versions.find((item) => item.id === selectedVersionId) ?? versions[0];
+  const previewUrl = selectedVersion ? selectedVersion.thumbnailUrl : thumbnailUrl;
 
   useEffect(() => {
     if (!isVersionMenuOpen) return;
@@ -133,9 +134,15 @@ export function AssetCard({
         <span className="sr-only">Open Reviewer for {name}</span>
       </Link>
       <div className="pointer-events-none relative aspect-[1.79] overflow-hidden rounded-t-md border-b border-border-subtle bg-background-canvas">
-        {/* Signed Supabase URLs are short-lived and vary by deployment host. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={selectedVersion?.thumbnailUrl ?? thumbnailUrl} alt="" className="pointer-events-none absolute inset-0 size-full object-cover" />
+        {previewUrl ? (
+          /* Signed Supabase URLs are short-lived and vary by deployment host. */
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={previewUrl} alt="" className="pointer-events-none absolute inset-0 size-full object-cover" />
+        ) : (
+          <span className="absolute inset-0 grid place-items-center" aria-hidden="true">
+            <ImageIcon className="size-7 text-text-disabled" />
+          </span>
+        )}
         <div ref={versionMenuRef} className="pointer-events-none absolute left-3 top-3 z-20">
           <button
             ref={versionTriggerRef}

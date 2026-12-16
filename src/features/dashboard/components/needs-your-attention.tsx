@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, ClipboardList } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ClipboardList, Image as ImageIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -35,12 +35,12 @@ export function NeedsYourAttention({ className, assets }: NeedsYourAttentionProp
               </tr>
             </thead>
             <tbody className="divide-y divide-border-subtle">
-              {assets.map((asset) => (
+              {assets.map((asset, index) => (
                 <tr key={asset.id} className="group hover:bg-surface-1-hover">
                   <td className="px-3 py-2 sm:px-4">
                     <Link href={asset.href} className="flex min-w-0 items-center gap-3 rounded-xs focus-visible:outline-2 focus-visible:outline-border-focus">
-                      <span className="relative h-11 w-[60px] shrink-0 overflow-hidden bg-background-canvas">
-                        <Image src={asset.thumbnailUrl ?? "/dashboard/project-cover.png"} alt="" fill unoptimized sizes="60px" className="object-cover" />
+                      <span className="relative grid h-11 w-[60px] shrink-0 place-items-center overflow-hidden bg-background-canvas">
+                        {asset.thumbnailUrl ? <Image src={asset.thumbnailUrl} alt="" fill unoptimized loading={index === 0 ? "eager" : "lazy"} sizes="60px" className="object-cover" /> : <ImageIcon aria-hidden="true" className="size-5 text-text-disabled" />}
                       </span>
                       <span className="min-w-0">
                         <span className="block truncate type-label-small text-text-primary">{asset.name}</span>

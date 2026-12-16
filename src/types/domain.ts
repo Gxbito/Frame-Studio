@@ -27,6 +27,7 @@ export interface ProjectCardData extends Project {
   assetsInReviewCount: number;
   assetCountsByStatus: Record<AssetStatus, number>;
   membersCount: number;
+  previewUrl: string | null;
   memberPreviews?: { id: string; fullName: string; initials: string }[];
 }
 
